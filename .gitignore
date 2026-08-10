@@ -61,3 +61,6 @@ jspm_packages/
 
 # Yarn Integrity file
 .yarn-integrity 
+
+# Claude Code local session files
+.claude/

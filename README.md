@@ -1,4 +1,5 @@
 # pb-localized-countries-states-library
+
 Internal npm library providing a single source of truth for countries, states/provinces, and localized geographic data across Purpose Brands web applications.
 
 ISO 3166-1 countries and official ISO 3166-2 states/provinces with localized names in 12 languages. Works in Node.js (ESM **and** CommonJS), browsers (React, Next.js, Vite), and edge runtimes, with no runtime dependencies, no `fs`, and no network calls.
@@ -16,8 +17,18 @@ Country/subdivision data is generated from MIT-licensed sources; see [NOTICE.md]
 
 ## Installation
 
+This package is published to GitHub Packages under the `@anytimefitness` scope. Point the scope at
+the registry once (repo `.npmrc`, or your `~/.npmrc` for local development):
+
+```
+@anytimefitness:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+The token needs `read:packages`. Then:
+
 ```sh
-npm install localized-countries-states
+npm install @anytimefitness/pb-localized-countries-states-library
 ```
 
 ## Usage
@@ -28,7 +39,7 @@ import {
   getStatesOfCountry,
   getCountryName,
   getState,
-} from "localized-countries-states";
+} from "@anytimefitness/pb-localized-countries-states-library";
 
 getAllCountries("fr-FR");
 // [{ code: 'DE', name: 'Allemagne' }, { code: 'PK', name: 'Pakistan' }, ...]
@@ -45,7 +56,11 @@ Omit the locale for English names. Subdivision lookups accept bare (`"CA"`) or f
 For a site with one locale, set it once at startup — calls that omit the locale then use it (an explicit per-call locale still wins):
 
 ```ts
-import { init, getAllCountries, getCountryName } from "localized-countries-states";
+import {
+  init,
+  getAllCountries,
+  getCountryName,
+} from "@anytimefitness/pb-localized-countries-states-library";
 
 init("fr-FR");
 
@@ -57,7 +72,7 @@ getCountryName("DE", "es-ES"); // "Alemania" — per-call override
 Or bind a locale to an instance (unaffected by `init`, snapshots the default if created without a locale):
 
 ```ts
-import { createLocalizedData } from "localized-countries-states";
+import { createLocalizedData } from "@anytimefitness/pb-localized-countries-states-library";
 
 const data = createLocalizedData("fr-FR");
 data.getAllCountries(); // French names
@@ -68,7 +83,7 @@ data.getCountryName("DE"); // "Allemagne"
 CommonJS works too:
 
 ```js
-const { getAllCountries } = require("localized-countries-states");
+const { getAllCountries } = require("@anytimefitness/pb-localized-countries-states-library");
 ```
 
 ## API Reference

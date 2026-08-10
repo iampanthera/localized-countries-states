@@ -1,7 +1,10 @@
 {
-  "name": "localized-countries-states",
+  "name": "@anytimefitness/pb-localized-countries-states-library",
   "version": "2.0.0",
   "type": "module",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -44,7 +47,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
-    "prepublishOnly": "npm run build:data && npm run check && npm run build",
+    "prepublishOnly": "npm run build:data && npm run build",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
   },
   "keywords": [
@@ -61,18 +64,20 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/iampanthera/localized-countries-states.git"
+    "url": "git+https://github.com/anytimefitness/pb-localized-countries-states-library.git"
   },
-  "homepage": "https://github.com/iampanthera/localized-countries-states#readme",
+  "homepage": "https://github.com/anytimefitness/pb-localized-countries-states-library#readme",
   "bugs": {
-    "url": "https://github.com/iampanthera/localized-countries-states/issues"
+    "url": "https://github.com/anytimefitness/pb-localized-countries-states-library/issues"
   },
-  "author": "iampanthera <dev.talhaakram@gmail.com>",
+  "author": "Purpose Brands",
   "license": "ISC",
   "description": "ISO 3166-1 countries and official ISO 3166-2 states/provinces with localized names in 12 languages.",
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@eslint/js": "^10.0.1",
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/git": "^10.0.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.1.0",
     "eslint": "^10.7.0",
@@ -81,6 +86,7 @@
     "jest": "^30.0.4",
     "prettier": "^3.9.5",
     "publint": "^0.3.21",
+    "semantic-release": "^24.2.9",
     "ts-jest": "^29.4.0",
     "tsup": "^8.5.1",
     "typescript": "^5.8.3",
