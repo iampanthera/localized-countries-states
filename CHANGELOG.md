@@ -1,5 +1,9 @@
 # Changelog
 
+Releases from 2.0.1 onward are published automatically by semantic-release; their notes live on the
+[Releases page](https://github.com/anytimefitness/pb-localized-countries-states-library/releases).
+This file is the hand-written history up to 2.0.0.
+
 ## 2.0.0
 
 ### Breaking changes
