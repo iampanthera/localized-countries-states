@@ -1,11 +1,26 @@
 // Pure text helpers: normalization, edit distance, ISO display-name un-inversion.
 
+// Latin letters that survive NFD as a single character, so stripping combining marks leaves them
+// intact and the final [^a-z0-9] filter would DELETE them rather than fold them. Dropping the
+// Azerbaijani schwa turned "Balakən" into "balakn", which matches no spelling of Balakan.
+const LETTER_FOLDINGS = [
+  [/ə/g, "a"],
+  [/[øœ]/g, "o"],
+  [/æ/g, "ae"],
+  [/ł/g, "l"],
+  [/[đð]/g, "d"],
+  [/ı/g, "i"],
+  [/ħ/g, "h"],
+  [/ŋ/g, "n"],
+  [/þ/g, "th"],
+  [/ß/g, "ss"],
+];
+
 export function normalize(str) {
-  return String(str)
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "") // strip diacritics
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, ""); // keep only latin alnum (CJK/Cyrillic drop out -> handled via en/latin langs)
+  let s = String(str).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  for (const [pattern, replacement] of LETTER_FOLDINGS) s = s.replace(pattern, replacement);
+  // keep only latin alnum (CJK/Cyrillic drop out -> handled via en/latin langs)
+  return s.replace(/[^a-z0-9]/g, "");
 }
 
 export function levenshtein(a, b) {

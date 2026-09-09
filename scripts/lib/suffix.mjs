@@ -5,7 +5,7 @@
 // Territory"); Krai/Okrug/Republic (transliterated or conventional English: "Altai
 // Krai", "Komi Republic"); Voivodeship (PL remainders are bare adjectives: "Masovian").
 
-import { normalize } from "./text.mjs";
+import { displayIsoName, normalize } from "./text.mjs";
 
 export const STRIPPABLE_SUFFIXES = [
   "Prefecture",
@@ -21,7 +21,17 @@ export const STRIPPABLE_SUFFIXES = [
   "Division",
   "State",
 ];
-export const SUFFIX_RE = new RegExp(`^(.*\\S) (?:${STRIPPABLE_SUFFIXES.join("|")})$`);
+// Case-insensitive: upstream is inconsistent about capitalizing the type word, and a lowercase
+// one ("Antioquia department") is no less redundant than a capitalized one.
+export const SUFFIX_RE = new RegExp(`^(.*\\S) (?:${STRIPPABLE_SUFFIXES.join("|")})$`, "i");
+
+// The mirrored form, "Municipality of Bled" / "Canton of Bern". Stripped only when the ISO
+// canonical name does not itself use it — that is what keeps "District of Columbia" and
+// "City of London", whose prefix is part of the official name rather than a description.
+export const PREFIX_RE = new RegExp(
+  `^(?:${STRIPPABLE_SUFFIXES.concat(["City", "Canton"]).join("|")}) of (\\S.*)$`,
+  "i",
+);
 
 // Keep the suffix when the remainder is purely directional/generic — "Northern
 // Province" (LK), "Capital Region" (IS), "Far North Region" (CM), "Free State" (ZA),
@@ -93,7 +103,15 @@ export const SUFFIX_STRIP_EXEMPT = new Set([
 ]);
 
 // Decide the strip for one name: {stripped} | {skip: reason} | null (not a candidate).
-export function suffixStripDecision(name) {
+export function suffixStripDecision(name, isoName) {
+  const p = PREFIX_RE.exec(name);
+  if (p) {
+    if (SUFFIX_STRIP_EXEMPT.has(name)) return { skip: "exempt" };
+    // ISO uses the same wording -> it is the proper name, not a description.
+    if (isoName && PREFIX_RE.test(displayIsoName(isoName))) return { skip: "iso-uses-prefix" };
+    return { stripped: p[1] };
+  }
+
   const m = SUFFIX_RE.exec(name);
   if (!m) return null;
   if (SUFFIX_STRIP_EXEMPT.has(name)) return { skip: "exempt" };
@@ -116,10 +134,10 @@ export function suffixStripDecision(name) {
 // pre-strip and cannot equal any stripped result (stripping only removes a trailing
 // word); the duplicate-effective-names invariant is the backstop.
 // `overrides` holds curated verbatim names (BASE_NAME_OVERRIDES) that must never strip.
-export function stripAdminSuffixes(cc, base, overrides, report) {
+export function stripAdminSuffixes(cc, base, overrides, report, officialMap) {
   const candidates = new Map(); // code -> stripped name
   for (const [code, name] of Object.entries(base)) {
-    const d = suffixStripDecision(name);
+    const d = suffixStripDecision(name, officialMap?.get(code.slice(cc.length + 1)));
     if (!d) continue;
     if (code in overrides) {
       // Overrides are curated verbatim — load-bearing for pairs like TW Chiayi

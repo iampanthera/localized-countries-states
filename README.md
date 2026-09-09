@@ -7,7 +7,7 @@ ISO 3166-1 countries and official ISO 3166-2 states/provinces with localized nam
 ## Features
 
 - Complete ISO 3166-1 country list (~250 countries/territories)
-- Complete official ISO 3166-2 subdivisions: ~5,070 across 200 countries, keyed by full ISO code (`ES-AN`, `US-CA`)
+- Address-level ISO 3166-2 subdivisions: ~4,870 across 200 countries, keyed by full ISO code (`ES-A`, `US-CA`). Where ISO nests subdivisions, only the leaf level is listed — an address form needs the province, not the province _and_ the region containing it. Withdrawn units (e.g. the Danish counties abolished in 2007) are excluded.
 - Subdivision names localized in 12 languages: English, Russian, German, French, Spanish, Chinese, Hindi, Portuguese, Japanese, Arabic, Italian, Hebrew
 - Country names in the same 12 languages, with `Intl.DisplayNames` as a runtime fallback for other locales
 - BCP 47 locale parsing, validation, and normalization with a fallback chain
@@ -152,7 +152,7 @@ Name resolution order:
 3. For country names: `Intl.DisplayNames` (so unbundled locales like `ko` or `tr` still work at runtime)
 4. The English base name
 
-Subdivisions localized upstream are the top-level regions; finer subdivisions (e.g. Spanish provinces) fall back to their canonical name.
+Upstream translations cover the top-level regions of each country. Because the emitted set is the leaf level, many subdivisions have no translation and fall back to their canonical name — this is usually invisible, since leaf names are typically proper nouns that do not change between languages (Barcelona, Girona, Madrid).
 
 Result lists are always sorted by localized name using the locale's collation rules (English collation when no locale is given).
 

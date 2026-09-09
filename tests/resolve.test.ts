@@ -44,11 +44,11 @@ describe("resolveCountryName", () => {
 
 describe("resolveStateName", () => {
   it("resolves through the country's language-keyed layer", () => {
-    expect(resolveStateName("ES", "ES-CT", resolveLocale("fr-FR"))).toBe("Catalogne");
+    expect(resolveStateName("ES", "ES-CB", resolveLocale("fr-FR"))).toBe("Cantabrie");
   });
 
   it("falls back to the base name for unbundled languages", () => {
-    expect(resolveStateName("ES", "ES-CT", resolveLocale("ko-KR"))).toBe("Catalonia");
+    expect(resolveStateName("ES", "ES-CB", resolveLocale("ko-KR"))).toBe("Cantabria");
   });
 
   it("returns undefined for unknown subdivisions", () => {

@@ -37,21 +37,23 @@ describe("localized-countries-states", () => {
 
   it('getStatesOfCountry("ES") uses full ISO 3166-2 codes and localizes across languages', () => {
     const en = getStatesOfCountry("ES");
-    // Complete ISO 3166-2 set (autonomous communities + provinces)
-    expect(en.length).toBeGreaterThanOrEqual(60);
-    expect(en.find((s) => s.code === "ES-CT" && s.name === "Catalonia")).toBeDefined();
-    expect(en.find((s) => s.code === "ES-AN" && s.name === "Andalusia")).toBeDefined();
-    expect(en.find((s) => s.code === "ES-A" && s.name === "Alicante")).toBeDefined(); // province
+    // Leaf level: the 50 provinces plus the two autonomous cities. The autonomous communities
+    // are groupings above these and are not offered (see tests/data/countries.test.ts).
+    expect(en).toHaveLength(52);
+    expect(en.find((s) => s.code === "ES-A" && s.name === "Alicante")).toBeDefined();
+    expect(en.find((s) => s.code === "ES-B" && s.name === "Barcelona")).toBeDefined();
+    // Cantabria's only province code is a deprecated alias we drop, so the community itself is
+    // the leaf and stays — which is why it still carries esosedi's translations.
+    expect(en.find((s) => s.code === "ES-CB" && s.name === "Cantabria")).toBeDefined();
     // localized overlays (keyed by language, resolved via BCP-47 fallback)
     const fr = getStatesOfCountry("ES", "fr-FR");
-    expect(fr.find((s) => s.code === "ES-CT")!.name).toBe("Catalogne");
+    expect(fr.find((s) => s.code === "ES-CB")!.name).toBe("Cantabrie");
     const es = getStatesOfCountry("ES", "es-ES");
-    expect(es.find((s) => s.code === "ES-CT")!.name).toBe("Cataluña");
+    expect(es.find((s) => s.code === "ES-CB")!.name).toBe("Cantabria");
     // province with no esosedi translation falls back to the base name
     expect(es.find((s) => s.code === "ES-A")!.name).toBe("Alicante");
-    // dropped upstream-contaminated zh entry falls back to the English base
     const zh = getStatesOfCountry("ES", "zh");
-    expect(zh.find((s) => s.code === "ES-AN")!.name).toBe("Andalusia");
+    expect(zh.find((s) => s.code === "ES-A")!.name).toBe("Alicante");
   });
 
   it('getStatesOfCountry("US") returns all US states', () => {
@@ -82,7 +84,7 @@ describe("localized-countries-states", () => {
     it("applies to calls that omit the locale", () => {
       init("fr-FR");
       expect(getCountryName("DE")).toBe("Allemagne");
-      expect(getStatesOfCountry("ES").find((s) => s.code === "ES-CT")!.name).toBe("Catalogne");
+      expect(getStatesOfCountry("ES").find((s) => s.code === "ES-CB")!.name).toBe("Cantabrie");
       expect(getAllCountries().find((c) => c.code === "DE")!.name).toBe("Allemagne");
     });
 
@@ -207,14 +209,17 @@ describe("localized-countries-states", () => {
   });
 
   it("disambiguates subdivisions that share an identical ISO 3166-2 name", () => {
-    expect(getStateName("TW", "TW-CYI")).toBe("Chiayi City");
-    expect(getStateName("TW", "TW-CYQ")).toBe("Chiayi County");
+    // Taiwan's Chiayi/Hsinchu city+county pairs are collapsed to one entry each; the
+    // remaining same-name pairs are a capital and its surrounding province.
+    expect(getStateName("AR", "AR-C")).toBe("Buenos Aires");
+    expect(getStateName("AR", "AR-B")).toBe("Buenos Aires Province");
     expect(getStateName("LU", "LU-L")).not.toBe(getStateName("LU", "LU-LU"));
     // esosedi collapses these onto one name; the build falls back to ISO canonical
     expect(getStateName("ES", "ES-O")).toBe("Asturias");
-    expect(getStateName("ES", "ES-AS")).toBe("Principado de Asturias");
     expect(getStateName("CZ", "CZ-724")).toBe("Zlín");
-    expect(getStateName("CZ", "CZ-72")).not.toBe("Zlín");
+    // Luxembourg's canton keeps the plain name; the abolished district is gone entirely
+    expect(getStateName("LU", "LU-LU")).toBe("Luxembourg");
+    expect(getStateName("LU", "LU-L")).toBeUndefined();
     // upstream language-name leak must not surface as a region name
     expect(getStateName("UA", "UA-40", "zh")).not.toBe("Chinese");
     expect(getStateName("UA", "UA-43", "zh")).not.toBe("Chinese");
@@ -225,19 +230,20 @@ describe("localized-countries-states", () => {
     expect(getStateName("GB", "GB-EDH")).toBe("City of Edinburgh");
     expect(getStateName("GB", "GB-VGL")).toBe("Vale of Glamorgan");
     expect(getStateName("IT", "IT-BZ")).toBe("Bolzano");
-    // legacy LU districts stay distinct from their same-named cantons
-    expect(getStateName("LU", "LU-D")).toBe("Diekirch District");
+    // Luxembourg's districts were abolished in 2015; only the cantons remain
+    expect(getStateName("LU", "LU-D")).toBeUndefined();
     expect(getStateName("LU", "LU-DI")).toBe("Diekirch");
     // genuine comma names are untouched
     expect(getStateName("GB", "GB-ABC")).toBe("Armagh City, Banbridge and Craigavon");
   });
 
   it("remaps esosedi entries onto the right official codes (Murcia, Prague)", () => {
-    // the autonomous community carries esosedi's names; the province is bare ISO
-    expect(getStateName("ES", "ES-MC")).toBe("Region of Murcia");
+    // The Murcia remap sends esosedi's "MU" entry to the community ES-MC rather than the
+    // province ES-MU. ES-MC is a grouping and is not offered, so what the remap protects now is
+    // that the province keeps its own bare ISO name instead of absorbing the community's.
     expect(getStateName("ES", "ES-MU")).toBe("Murcia");
-    expect(getStateName("ES", "ES-MC", "es-ES")).toBe("Región de Murcia");
     expect(getStateName("ES", "ES-MU", "es-ES")).toBe("Murcia");
+    expect(getStateName("ES", "ES-MC")).toBeUndefined();
     // Prague's translations recovered by the CZ PR -> 10 remap
     expect(getStateName("CZ", "CZ-10")).toBe("Prague");
     expect(getStateName("CZ", "CZ-10", "ru")).toBe("Прага");
@@ -260,10 +266,9 @@ describe("localized-countries-states", () => {
       expect(getStateName("AR", "AR-C")).toBe("Buenos Aires");
       expect(getStateName("AR", "AR-B")).toBe("Buenos Aires Province");
       expect(getStateName("BG", "BG-23")).toBe("Sofia Province");
-      expect(getStateName("UZ", "UZ-TO")).toBe("Tashkent Province");
-      // both members of a mutual-collision pair survive
-      expect(getStateName("LA", "LA-VI")).toBe("Vientiane Province");
-      expect(getStateName("LA", "LA-VT")).toBe("Vientiane Prefecture");
+      // UZ/LA city+province pairs are collapsed to a single plain entry each
+      expect(getStateName("UZ", "UZ-TO")).toBe("Tashkent");
+      expect(getStateName("LA", "LA-VI")).toBe("Vientiane");
     });
 
     it("never strips City/Territory/Krai/Republic", () => {
@@ -274,7 +279,7 @@ describe("localized-countries-states", () => {
     });
 
     it("keeps generic/directional and compound-designation names intact", () => {
-      expect(getStateName("LK", "LK-4")).toBe("Northern Province");
+      expect(getStateName("PG", "PG-WPD")).toBe("Western Province");
       expect(getStateName("IS", "IS-1")).toBe("Capital Region");
       expect(getStateName("ZA", "ZA-FS")).toBe("Free State");
       expect(getStateName("SD", "SD-NO")).toBe("Northern State");
@@ -282,8 +287,8 @@ describe("localized-countries-states", () => {
       expect(getStateName("TJ", "TJ-GB")).toBe("Gorno-Badakhshan Autonomous Province");
       expect(getStateName("RU", "RU-YEV")).toBe("Jewish Autonomous Oblast");
       // curated exemptions: adjectival remainders can't stand alone
-      expect(getStateName("CZ", "CZ-31")).toBe("South Bohemian Region");
       expect(getStateName("BE", "BE-VLG")).toBe("Flemish Region");
+      expect(getStateName("CM", "CM-LT")).toBe("Littoral Region");
     });
 
     it("drops untranslated English copies from localized layers", () => {
